@@ -15,6 +15,8 @@ It is an attempt to try to maintain an awesome integration created originally by
 ---
 
 ## Installation
+The repository does not require a separate release ZIP for Marketplace or HACS.
+
 **Method 1:** 
 1. Add https://github.com/mmalolepszy/hon-revived with the category "integration" as a custom repository in HACS
 2. Install it in HACS
