@@ -11,6 +11,7 @@ from homeassistant.components.climate.const import HVACMode
 from homeassistant.core import HomeAssistant
 from pyhon.appliance import HonAppliance
 from pyhon.connection.api import TestAPI as FakeAPI
+from pyhon.parameter.fixed import HonParameterFixed
 from pyhon.parameter.range import HonParameterRange
 
 from custom_components.hon.climate import (
@@ -184,6 +185,41 @@ async def fixture_climate(hass: HomeAssistant, tmp_path: Path) -> HonACClimateEn
     entity.hass = hass
     entity.schedule_update_ha_state = MagicMock()  # type: ignore[method-assign]
     return entity
+
+
+@pytest.fixture(name="climate_with_temp_unit")
+def fixture_climate_with_temp_unit(climate: HonACClimateEntity) -> HonACClimateEntity:
+    commands = climate._device.commands
+    for command in (
+        commands["settings"],
+        commands["stopProgram"],
+        *commands["startProgram"].categories.values(),
+    ):
+        unit = HonParameterFixed(
+            "tempUnit", {"fixedValue": "0", "mandatory": 1}, "parameters"
+        )
+        unit.value = "1"
+        command.parameters["tempUnit"] = unit
+    return climate
+
+
+async def test_set_temperature_sends_celsius(
+    climate_with_temp_unit: HonACClimateEntity,
+    sent: list[tuple[str, dict[str, Any]]],
+) -> None:
+    await climate_with_temp_unit.async_set_temperature(temperature=24)
+    assert sent[0][1]["tempUnit"] == "0"
+    assert sent[0][1]["tempSel"] == "24"
+
+
+@pytest.mark.parametrize("mode", [HVACMode.HEAT, HVACMode.OFF])
+async def test_set_hvac_mode_sends_celsius(
+    climate_with_temp_unit: HonACClimateEntity,
+    sent: list[tuple[str, dict[str, Any]]],
+    mode: HVACMode,
+) -> None:
+    await climate_with_temp_unit.async_set_hvac_mode(mode)
+    assert sent[0][1]["tempUnit"] == "0"
 
 
 @pytest.mark.parametrize("hvac_mode", [True, False])

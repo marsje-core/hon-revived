@@ -71,6 +71,10 @@ Support has been confirmed for these **22 models**, but many more will work. Ple
 - CY-12TAIN
 
 ### Air Conditioner Entities
+
+Temperature and HVAC mode commands set the indoor unit's `tempUnit` to Celsius
+when the command supports that parameter.
+
 #### Controls
 | Name | Icon | Entity | Key |
 | --- | --- | --- | --- |

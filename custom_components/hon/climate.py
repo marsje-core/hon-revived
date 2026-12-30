@@ -216,7 +216,7 @@ class HonACClimateEntity(HonEntity, ClimateEntity):
                 )
 
         self._device.settings["settings.tempSel"].value = str(int(temperature))
-        await self._device.commands["settings"].send()
+        await self._send_celsius(self._device.commands["settings"])
         self.schedule_update_ha_state()
 
     @property
@@ -259,7 +259,7 @@ class HonACClimateEntity(HonEntity, ClimateEntity):
     async def _start(self) -> None:
         """Turn on with the current settings."""
         self._device.settings["settings.onOffStatus"].value = "1"
-        await self._device.commands["settings"].send()
+        await self._send_celsius(self._device.commands["settings"])
         self.coordinator.async_set_updated_data({})
 
     async def _stop(self) -> None:
@@ -267,9 +267,15 @@ class HonACClimateEntity(HonEntity, ClimateEntity):
         command = self._device.commands["stopProgram"]
         values = self._device.commands["settings"].parameter_value
         self._set_allowed(command, values, command)
-        await command.send()
+        await self._send_celsius(command)
         self._device.settings["settings.onOffStatus"].value = "0"
         self.coordinator.async_set_updated_data({})
+
+    @staticmethod
+    async def _send_celsius(command: HonCommand) -> None:
+        if (unit := command.parameters.get("tempUnit")) is not None:
+            unit.value = "0"
+        await command.send()
 
     def _limit_settings(self, program: str) -> None:
         """Apply the limits of a program and keep the settings it allows."""
